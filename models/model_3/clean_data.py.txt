@@ -1,0 +1,131 @@
+import json
+import os
+import cv2
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from tqdm import tqdm
+
+face_cascade = cv2.CascadeClassifier(
+    cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+)
+
+
+def crop_face_fast(frame_rgb, margin=0.25, detect_max_w=640):
+  h, w, _ = frame_rgb.shape
+  if w > detect_max_w:
+    scale = detect_max_w / w
+    small_rgb = cv2.resize(
+        frame_rgb, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA
+    )
+  else:
+    scale = 1.0
+    small_rgb = frame_rgb
+
+  gray = cv2.cvtColor(small_rgb, cv2.COLOR_RGB2GRAY)
+  faces = face_cascade.detectMultiScale(
+      gray, scaleFactor=1.15, minNeighbors=4, minSize=(30, 30)
+  )
+
+  if len(faces) > 0:
+    x, y, fw, fh = max(faces, key=lambda box: box[2] * box[3])
+    x, y, fw, fh = (
+        int(x / scale),
+        int(y / scale),
+        int(fw / scale),
+        int(fh / scale),
+    )
+    pad_w, pad_h = int(fw * margin), int(fh * margin)
+    x1, y1 = max(0, x - pad_w), max(0, y - pad_h)
+    x2, y2 = min(w, x + fw + pad_w), min(h, y + fh + pad_h)
+    cropped = frame_rgb[y1:y2, x1:x2]
+    if cropped.size > 0:
+      return cropped
+
+  crop_h, crop_w = int(h * 0.75), int(w * 0.75)
+  cy1, cx1 = (h - crop_h) // 2, (w - crop_w) // 2
+  return frame_rgb[cy1 : cy1 + crop_h, cx1 : cx1 + crop_w]
+
+
+def extract_face_frames_fast(
+    video_path, num_frames=6, size=(224, 224), margin=0.25
+):
+  cap = cv2.VideoCapture(video_path)
+  total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+  face_frames = []
+
+  if total_frames <= 0:
+    cap.release()
+    return face_frames
+
+  target_indices = set(
+      np.linspace(0, total_frames - 1, num=num_frames, dtype=int).tolist()
+  )
+  max_idx = max(target_indices)
+  curr_idx = 0
+
+  while curr_idx <= max_idx:
+    ret, frame = cap.read()
+    if not ret:
+      break
+    if curr_idx in target_indices:
+      frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+      face_crop = crop_face_fast(frame_rgb, margin=margin)
+      face_resized = cv2.resize(face_crop, size)
+      face_frames.append(face_resized)
+    curr_idx += 1
+
+  cap.release()
+  return face_frames
+
+
+def prepare_dataset(
+    train_dir, out_faces_root="/content/faces_fast", num_frames=6
+):
+  meta_path = os.path.join(train_dir, "metadata.json")
+  with open(meta_path, "r") as f:
+    meta = json.load(f)
+
+  rows = []
+  for fname, info in meta.items():
+    video_path = os.path.join(train_dir, fname)
+    if os.path.exists(video_path):
+      label = 1 if info["label"] == "FAKE" else 0
+      rows.append({
+          "filename": fname,
+          "path": video_path,
+          "label_str": info["label"],
+          "label": label,
+      })
+
+  df = pd.DataFrame(rows)
+  os.makedirs(out_faces_root, exist_ok=True)
+
+  records = []
+  for _, row in tqdm(df.iterrows(), total=len(df)):
+    vid_name = os.path.splitext(row["filename"])[0]
+    vid_dir = os.path.join(out_faces_root, vid_name)
+    os.makedirs(vid_dir, exist_ok=True)
+
+    frames = extract_face_frames_fast(
+        row["path"], num_frames=num_frames, size=(224, 224), margin=0.25
+    )
+    frame_paths = []
+    for i, fr in enumerate(frames):
+      fp = os.path.join(vid_dir, f"face_{i:02d}.jpg")
+      cv2.imwrite(fp, cv2.cvtColor(fr, cv2.COLOR_RGB2BGR))
+      frame_paths.append(fp)
+
+    if len(frame_paths) > 0:
+      records.append({
+          "video_id": vid_name,
+          "frames": frame_paths,
+          "label": row["label"],
+          "label_str": row["label_str"],
+      })
+
+  frames_df = pd.DataFrame(records)
+  train_f_df, val_f_df = train_test_split(
+      frames_df, test_size=0.2, random_state=42, stratify=frames_df["label"]
+  )
+  return train_f_df, val_f_df

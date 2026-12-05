@@ -1,0 +1,99 @@
+import random
+from PIL import Image
+import timm
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, Dataset
+from torchvision import transforms
+
+
+class VideoFramesDataset(Dataset):
+
+  def __init__(self, dataframe, transform=None, is_train=True):
+    self.df = dataframe.reset_index(drop=True)
+    self.transform = transform
+    self.is_train = is_train
+
+  def __len__(self):
+    return len(self.df)
+
+  def __getitem__(self, idx):
+    row = self.df.iloc[idx]
+    f_paths = row["frames"]
+    chosen = (
+        sorted(random.sample(f_paths, 4))
+        if (self.is_train and len(f_paths) > 4)
+        else f_paths
+    )
+    imgs = []
+    for p in chosen:
+      img = Image.open(p).convert("RGB")
+      if self.transform:
+        img = self.transform(img)
+      imgs.append(img)
+    return torch.stack(imgs, dim=0), torch.tensor(
+        row["label"], dtype=torch.float32
+    )
+
+
+class VideoClassifier(nn.Module):
+
+  def __init__(self, model_name="efficientnet_b0", pretrained=True):
+    super().__init__()
+    self.backbone = timm.create_model(
+        model_name, pretrained=pretrained, num_classes=0
+    )
+    feat_dim = self.backbone.num_features
+    self.classifier = nn.Sequential(nn.Dropout(0.3), nn.Linear(feat_dim, 1))
+
+  def forward(self, x):
+    B, T, C, H, W = x.shape
+    x = x.view(B * T, C, H, W)
+    feats = self.backbone(x).view(B, T, -1)
+    video_feat = feats.mean(dim=1)
+    return self.classifier(video_feat).squeeze(-1)
+
+
+def train_model(train_f_df, val_f_df, epochs=5, lr=3e-4, out_pt="model3.pt"):
+  device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+  train_tf = transforms.Compose([
+      transforms.ColorJitter(brightness=0.1, contrast=0.1, saturation=0.1),
+      transforms.ToTensor(),
+      transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+  ])
+  val_tf = transforms.Compose([
+      transforms.ToTensor(),
+      transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+  ])
+
+  train_loader = DataLoader(
+      VideoFramesDataset(train_f_df, train_tf, is_train=True),
+      batch_size=8,
+      shuffle=True,
+      num_workers=2,
+  )
+  val_loader = DataLoader(
+      VideoFramesDataset(val_f_df, val_tf, is_train=False),
+      batch_size=8,
+      shuffle=False,
+      num_workers=2,
+  )
+
+  model = VideoClassifier("efficientnet_b0", pretrained=True).to(device)
+  criterion = nn.BCEWithLogitsLoss()
+  optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+
+  for epoch in range(1, epochs + 1):
+    model.train()
+    total_loss = 0.0
+    for videos, labels in train_loader:
+      videos, labels = videos.to(device), labels.to(device)
+      optimizer.zero_grad()
+      loss = criterion(model(videos), labels)
+      loss.backward()
+      optimizer.step()
+      total_loss += loss.item()
+    print(f"Epoch {epoch}/{epochs} | Train Loss: {total_loss/len(train_loader):.4f}")
+
+  torch.save(model.state_dict(), out_pt)
+  return model, val_loader, device
