@@ -117,7 +117,7 @@ def predict_audio(file):
         return "ارفعي ملف صوتي الأول"
     try:
         result = subprocess.run(
-            [sys.executable, MODEL_2_SCRIPT, file],
+            [sys.executable, MODEL_2_SCRIPT,"--audio-path", file],
             cwd=MODEL_2_DIR,
             capture_output=True,
             text=True,
