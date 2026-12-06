@@ -1,25 +1,132 @@
 import gradio as gr
+import os
+import sys
+import subprocess
+import torch
+import torch.nn as nn
+from torchvision import models, transforms
+from PIL import Image
+import cv2
 
 # project settings
 PROJECT_NAME = "Deepfake detector"
 TEAM_MEMBERS = ["الاسم الأول", "الاسم الثاني", "الاسم الثالث", "الاسم الرابع"]
 GITHUB_URL = "https://github.com/your-username/your-repo"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_1_PATH = os.path.join(BASE_DIR, "models", "model_1", "best_efficientnet_b0.pt")
+MODEL_2_DIR = os.path.join(BASE_DIR, "models", "model_2")
+MODEL_2_SCRIPT = os.path.join(MODEL_2_DIR, "predict.py")
+MODEL_3_PATH = os.path.join(BASE_DIR, "models", "model_3", "deepfake_model.pt")
 
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+img_transform = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+])
+
+_model_1 = None
+_model_3 = None
+
+def load_pytorch_model(model_path):
+    checkpoint = torch.load(model_path, map_location=DEVICE, weights_only=False)
+    if isinstance(checkpoint, nn.Module):
+        model = checkpoint
+    else:
+        state_dict = checkpoint.get("model_state_dict", checkpoint) if isinstance(checkpoint, dict) else checkpoint
+        model = models.efficientnet_b0(weights=None)
+        num_ftrs = model.classifier[1].in_features
+        out_features = 2
+        for k, v in state_dict.items():
+            if "classifier" in k and "weight" in k:
+                out_features = v.shape[0]
+        model.classifier[1] = nn.Linear(num_ftrs, out_features)
+        model.load_state_dict(state_dict, strict=False)
+    model.to(DEVICE)
+    model.eval()
+    return model
+
+def interpret_output(output):
+    if output.shape[-1] == 1:
+        prob = torch.sigmoid(output).item()
+        is_fake = prob >= 0.5
+        conf = prob if is_fake else (1 - prob)
+    else:
+        probs = torch.softmax(output, dim=1)
+        conf, pred = torch.max(probs, 1)
+        is_fake = pred.item() == 1
+        conf = conf.item()
+    label = "مزور (Fake)" if is_fake else "حقيقي (Real)"
+    return label, conf * 100
 # prediction functions (placeholders until models are connected)
-def predict_image(file):
+
+def predict_image(file): 
+    global _model_1
     if file is None:
         return "ارفعي صورة الأول"
-    return "لسه مفيش موديل للصور"
-
+    try:
+        if _model_1 is None:
+            _model_1 = load_pytorch_model(MODEL_1_PATH)
+        image = Image.open(file).convert("RGB")
+        tensor = img_transform(image).unsqueeze(0).to(DEVICE)
+        with torch.no_grad():
+            output = _model_1(tensor)
+        label, conf = interpret_output(output)
+        return f"النتيجة: {label}\nنسبة الثقة: {conf:.2f}%"
+    except Exception as e:
+        return f"حدث خطأ في موديل الصور: {e}" 
 def predict_video(file):
+    global _model_3
     if file is None:
         return "ارفعي فيديو الأول"
-    return "لسه مفيش موديل للفيديو"
+    try:
+        if _model_3 is None:
+            _model_3 = load_pytorch_model(MODEL_3_PATH)
+        cap = cv2.VideoCapture(file)
+        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        sample_count = min(10, max(1, total_frames))
+        step = max(1, total_frames // sample_count)
+        fake_probs = []
+        frame_idx = 0
+        while cap.isOpened() and len(fake_probs) < sample_count:
+            ret, frame = cap.read()
+            if not ret:
+                break
+            if frame_idx % step == 0:
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                tensor = img_transform(Image.fromarray(rgb)).unsqueeze(0).to(DEVICE)
+                with torch.no_grad():
+                    output = _model_3(tensor)
+                    prob = torch.sigmoid(output).item() if output.shape[-1] == 1 else torch.softmax(output, dim=1)[0, 1].item()
+                    fake_probs.append(prob)
+            frame_idx += 1
+        cap.release()
+        if not fake_probs:
+            return "تعذر قراءة إطارات الفيديو."
+        avg_prob = sum(fake_probs) / len(fake_probs)
+        is_fake = avg_prob >= 0.5
+        conf = (avg_prob if is_fake else 1 - avg_prob) * 100
+        label = "مزور (Fake)" if is_fake else "حقيقي (Real)"
+        return f"النتيجة: {label}\nنسبة الثقة: {conf:.2f}%"
+    except Exception as e:
+        return f"حدث خطأ في موديل الفيديو: {e}"
 
 def predict_audio(file):
     if file is None:
         return "ارفعي ملف صوتي الأول"
-    return "لسه مفيش موديل للصوت"
+    try:
+        result = subprocess.run(
+            [sys.executable, MODEL_2_SCRIPT, file],
+            cwd=MODEL_2_DIR,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            return f"حدث خطأ في موديل الصوت:\n{result.stderr.strip()}"
+        return result.stdout.strip() or "تم فحص الصوت بنجاح."
+    except Exception as e:
+        return f"حدث خطأ في موديل الصوت: {e}"
 
 CSS = """
 body, gradio-app { background: #070d24 !important; }
