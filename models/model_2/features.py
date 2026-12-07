@@ -5,7 +5,6 @@ import numpy as np
 def extract_audio_features(
     file_path: str, sr: int = 16000, n_mfcc: int = 20
 ) -> np.ndarray:
-  """Extract a 90-dimensional statistical feature vector from an audio file."""
   y, _ = librosa.load(file_path, sr=sr, mono=True)
 
   mfcc = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=n_mfcc)
@@ -26,5 +25,4 @@ def extract_audio_features(
 
 
 def is_valid_features(feat: np.ndarray) -> bool:
-  """Return True if extracted features contain no NaN or Inf values."""
-  return not (np.isnan(feat).any() or np.isinf(feat).any())[cite: 7, 8, 20]
+  return not (np.isnan(feat).any() or np.isinf(feat).any())
