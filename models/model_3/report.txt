@@ -1,0 +1,17 @@
+Evaluation set: test (981 videos)
+Threshold: 0.85
+Accuracy: 0.9939
+Balanced accuracy: 0.9839
+
+Confusion matrix (rows = true REAL,FAKE | cols = predicted REAL,FAKE):
+[[130   4]
+ [  2 845]]
+
+              precision    recall  f1-score   support
+
+        REAL       0.98      0.97      0.98       134
+        FAKE       1.00      1.00      1.00       847
+
+    accuracy                           0.99       981
+   macro avg       0.99      0.98      0.99       981
+weighted avg       0.99      0.99      0.99       981
