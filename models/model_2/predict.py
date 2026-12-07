@@ -3,12 +3,15 @@ import os
 import joblib
 from features import extract_audio_features, is_valid_features
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_MODEL_PATH = os.path.join(
+    BASE_DIR, "assets", "final_audio_deepfake_model.joblib"
+)
+
 
 def predict_audio(
     audio_path: str,
-    model_path: str = (
-        "/content/drive/MyDrive/Deepfake_Detector/audio/hgb_audio_deepfake_model.joblib"
-    ),
+    model_path: str = DEFAULT_MODEL_PATH,
 ) -> dict:
   if not os.path.exists(audio_path):
     raise FileNotFoundError(f"Audio file not found: {audio_path}")
@@ -58,9 +61,7 @@ if __name__ == "__main__":
   )
   parser.add_argument(
       "--model-path",
-      default=(
-          "/content/drive/MyDrive/Deepfake_Detector/audio/hgb_audio_deepfake_model.joblib"
-      ),
+      default=DEFAULT_MODEL_PATH,
       help="Path to the saved .joblib model",
   )
   args = parser.parse_args()
