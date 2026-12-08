@@ -1,0 +1,246 @@
+# 🕵️ AI Deepfake Detector
+
+A multi-modal deepfake detection system that verifies whether **images**, **audio**, and **videos** are real or AI-generated/manipulated. The project is built from **three independent models**, one for each media type, all served through a single user interface (`app.py`).
+
+> Each model was **not** trained only on the public datasets. For all three models, we also **collected our own additional data, cleaned it, and trained the models on the combined result** to improve generalization on real-world samples.
+
+---
+
+## 📑 Table of Contents
+
+- [Overview](#-overview)
+- [Project Structure](#-project-structure)
+- [Models](#-models)
+  - [Model 1 – Image](#model-1--image-deepfake-detection)
+  - [Model 2 – Audio](#model-2--audio-deepfake-detection)
+  - [Model 3 – Video](#model-3--video-deepfake-detection)
+- [Datasets](#-datasets)
+- [Confusion Matrices](#-confusion-matrices)
+- [Installation](#-installation)
+- [Running the App](#-running-the-app)
+- [Training & Evaluation](#-training--evaluation)
+- [Git LFS Note](#-git-lfs-note)
+- [Contributors](#-contributors)
+
+---
+
+## 🔎 Overview
+
+| Model | Media Type | Task | Main Approach |
+|-------|-----------|------|---------------|
+| **Model 1** | 🖼️ Image | Real vs. Fake | Deep CNN (ResNet-50) fine-tuned on image data |
+| **Model 2** | 🔊 Audio | Real vs. Fake | Audio feature extraction + Random Forest / HistGradientBoosting |
+| **Model 3** | 🎬 Video | Real vs. Fake | Deep learning model trained on cleaned video-frame data |
+
+---
+
+## 📂 Project Structure
+
+```
+AI-Deepfake-detector/
+│
+├── app.py                      # ▶️ Main entry point – launches the user interface
+├── README.md
+├── .gitattributes              # Git LFS tracking rules (.pt checkpoints)
+├── .gitignore
+│
+└── models/
+    │
+    ├── model_1/                # 🖼️ Image model
+    │   ├── 01_prepare_data.py
+    │   ├── 02_train.py
+    │   ├── 03_evaluate.py
+    │   ├── 04_error_analysis.py
+    │   ├── 05_predict_folder.py
+    │   ├── 06_confusion_matrix.py
+    │   ├── best_resnet50_dd_only.pt   # Trained checkpoint (Git LFS)
+    │   └── confusion_matrix.png
+    │
+    ├── model_2/                # 🔊 Audio model
+    │   ├── assets/
+    │   │   ├── confusion_matrix_hgb.png
+    │   │   ├── confusion_matrix_rf.png
+    │   │   └── final_audio_deepfake_model.joblib   # Trained model
+    │   ├── features.py         # Audio feature extraction
+    │   ├── prepare_data.py
+    │   ├── train.py
+    │   ├── evaluate.py
+    │   ├── predict.py
+    │   └── requirements.txt
+    │
+    └── model_3/                # 🎬 Video model
+        ├── clean_data.py
+        ├── train.py
+        ├── evaluate.py
+        ├── model.pt            # Trained checkpoint (Git LFS)
+        ├── report.txt          # Evaluation report
+        └── confusion_matrix.png
+```
+
+### ⭐ `app.py` – The Interface Launcher
+
+`app.py` (in the repository root) is the file that **runs the user interface**. It loads the three trained models and lets the user upload an image, an audio clip, or a video and get a real/fake prediction. To start the interface, just run this file (see [Running the App](#-running-the-app)).
+
+---
+
+## 🧠 Models
+
+### Model 1 – Image Deepfake Detection
+
+- **Input:** Face/image files
+- **Architecture:** ResNet-50 (fine-tuned) – checkpoint: `best_resnet50_dd_only.pt`
+- **Data:** DeepDetect-2025 dataset **+ our own collected & cleaned images**
+- **Pipeline** (scripts are numbered in execution order):
+  1. `01_prepare_data.py` – prepare/merge/split the data
+  2. `02_train.py` – train the model
+  3. `03_evaluate.py` – evaluate on the test set
+  4. `04_error_analysis.py` – inspect misclassified samples
+  5. `05_predict_folder.py` – run predictions on a whole folder of images
+  6. `06_confusion_matrix.py` – generate the confusion matrix
+
+### Model 2 – Audio Deepfake Detection
+
+- **Input:** Audio clips
+- **Approach:** Hand-crafted audio features (`features.py`) fed into classical ML classifiers:
+  - **Random Forest (RF)**
+  - **HistGradientBoosting (HGB)**
+- **Final model:** `assets/final_audio_deepfake_model.joblib`
+- **Data:** Audio Deepfake Detection dataset **+ our own collected & cleaned audio**
+- **Pipeline:** `prepare_data.py` → `train.py` → `evaluate.py` → `predict.py`
+
+### Model 3 – Video Deepfake Detection
+
+- **Input:** Video files
+- **Checkpoint:** `model.pt`
+- **Data:** Celeb-DF v2 and the DeepFake Detection Challenge (DFDC) **+ our own collected & cleaned videos**
+- **Pipeline:** `clean_data.py` → `train.py` → `evaluate.py`
+- **Results summary:** see `report.txt`
+
+---
+
+## 📊 Datasets
+
+| Model | Public Dataset(s) | Link |
+|-------|-------------------|------|
+| 🖼️ Model 1 (Image) | DeepDetect-2025 | [Kaggle](https://www.kaggle.com/datasets/ayushmandatta1/deepdetect-2025) |
+| 🔊 Model 2 (Audio) | Audio Deepfake Detection Dataset | [Kaggle](https://www.kaggle.com/datasets/adarshsingh0903/audio-deepfake-detection-dataset) |
+| 🎬 Model 3 (Video) | Celeb-DF v2 | [Kaggle](https://www.kaggle.com/datasets/reubensuju/celeb-df-v2) |
+| 🎬 Model 3 (Video) | Deepfake Detection Challenge (DFDC) | [Kaggle Competition](https://www.kaggle.com/competitions/deepfake-detection-challenge/overview) |
+
+### 🧹 Custom Data Collection & Cleaning
+
+Relying only on ready-made datasets often leads to models that fail on real-world samples. So, for **every** model we:
+
+1. **Collected** additional real and fake samples from our own sources.
+2. **Cleaned** the data (removing corrupted/duplicate/mislabeled/low-quality files and standardizing formats).
+3. **Merged** it with the public datasets.
+4. **Trained** each model on the combined, cleaned dataset.
+
+---
+
+## 📈 Confusion Matrices
+
+### 🖼️ Model 1 – Image
+
+<p align="center">
+  <img src="models/model_1/confusion_matrix.png" alt="Model 1 Confusion Matrix" width="500"/>
+</p>
+
+### 🔊 Model 2 – Audio
+
+| Random Forest | HistGradientBoosting |
+|:---:|:---:|
+| <img src="models/model_2/assets/confusion_matrix_rf.png" alt="Model 2 RF Confusion Matrix" width="450"/> | <img src="models/model_2/assets/confusion_matrix_hgb.png" alt="Model 2 HGB Confusion Matrix" width="450"/> |
+
+### 🎬 Model 3 – Video
+
+<p align="center">
+  <img src="models/model_3/confusion_matrix.png" alt="Model 3 Confusion Matrix" width="500"/>
+</p>
+
+---
+
+## ⚙️ Installation
+
+```bash
+# 1. Clone the repository (Git LFS is required for the .pt checkpoints)
+git lfs install
+git clone https://github.com/Farahat911/AI-Deepfake-detector.git
+cd AI-Deepfake-detector
+
+# 2. (Recommended) Create a virtual environment
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+
+# 3. Install dependencies
+pip install -r models/model_2/requirements.txt
+```
+
+> Make sure you also have the deep learning dependencies for Models 1 and 3 installed (e.g., `torch`, `torchvision`, `opencv-python`).
+
+---
+
+## ▶️ Running the App
+
+The interface is launched from **`app.py`**:
+
+```bash
+python app.py
+```
+
+Then open the local URL printed in the terminal, upload an image / audio / video file, and get the prediction.
+
+---
+
+## 🏋️ Training & Evaluation
+
+### Model 1 (Image)
+```bash
+cd models/model_1
+python 01_prepare_data.py
+python 02_train.py
+python 03_evaluate.py
+python 04_error_analysis.py
+python 05_predict_folder.py
+python 06_confusion_matrix.py
+```
+
+### Model 2 (Audio)
+```bash
+cd models/model_2
+python prepare_data.py
+python train.py
+python evaluate.py
+python predict.py
+```
+
+### Model 3 (Video)
+```bash
+cd models/model_3
+python clean_data.py
+python train.py
+python evaluate.py
+```
+
+---
+
+## 📦 Git LFS Note
+
+Large trained checkpoints (`*.pt`) are stored with **Git LFS**. If you clone without Git LFS installed, those files will only be small pointer files. Run:
+
+```bash
+git lfs install
+git lfs pull
+```
+
+---
+
+## 👥 Contributors
+
+Thanks to everyone who contributed to this project. See the [Contributors](../../graphs/contributors) page for the full list.
+
+---
+
+## ⚠️ Disclaimer
+
+This tool is for research and educational purposes. No detector is 100% accurate, so results should not be used as the sole evidence in legal or high-stakes decisions.
