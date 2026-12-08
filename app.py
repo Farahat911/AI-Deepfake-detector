@@ -214,7 +214,7 @@ with gr.Blocks(css=CSS, title=PROJECT_NAME, fill_width=True) as demo:
     gr.HTML(f"""<div class="footer">
       <div class="footer-title">فريق العمل</div>
       <div class="members">{members}</div>
-      <a class="gh" href="{GITHUB_URL}" target="_blank">GitHub &#8599;</a>
+      <a class="gh" href="{https://github.com/Farahat911/AI-Deepfake-detector}" target="_blank">GitHub &#8599;</a>
       <div class="disclaimer">
         <b>Disclaimer</b>
         <p>هذا الموقع يعتمد على نموذج ذكاء اصطناعي، لذلك قد تكون النتائج غير دقيقة أو خاطئة.
