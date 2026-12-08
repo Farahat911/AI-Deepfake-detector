@@ -10,8 +10,11 @@ import cv2
 
 # project settings
 PROJECT_NAME = "Deepfake detector"
-TEAM_MEMBERS = ["الاسم الأول", "الاسم الثاني", "الاسم الثالث", "الاسم الرابع"]
-GITHUB_URL = "https://github.com/your-username/your-repo"
+TEAM_MEMBERS = [
+    "Amir Elsaeed Eltoni", "Mohammed Metewlly Farahat", "Ahmed Hossam Awad",
+    "Hassan Ahmed elhersh", "Aya Ahmed Adel", "Ganna Mohamed Ragab",
+]
+GITHUB_URL = "https://github.com/Farahat911/AI-Deepfake-detector"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_1_PATH = os.path.join(BASE_DIR, "models", "model_1", "best_efficientnet_b0.pt")
 MODEL_2_DIR = os.path.join(BASE_DIR, "models", "model_2")
@@ -169,6 +172,10 @@ footer { display: none !important; }
 .scan-btn { background: linear-gradient(90deg, #3b6fd8, #5a8cf0) !important; color: #fff !important;
   border: none !important; border-radius: 12px !important; font-size: 17px !important; font-weight: 700 !important; }
 .scan-btn:hover { filter: brightness(1.15); }
+.disclaimer { max-width: 720px; margin: 6px auto 0; padding: 14px 18px; border-radius: 12px;
+  background: rgba(255,190,90,.08); border: 1px solid rgba(255,190,90,.28); color: #f1e2c6; }
+.disclaimer b { display:block; color:#ffd28a; letter-spacing:.5px; margin-bottom:6px; font-size:14px; }
+.disclaimer p { margin:0; font-size:13px; line-height:1.8; }
 """
 def card_head(title, sub, tag):
     return f"""<div class="card-title"><span class="tag">{tag}</span>
@@ -208,6 +215,11 @@ with gr.Blocks(css=CSS, title=PROJECT_NAME, fill_width=True) as demo:
       <div class="footer-title">فريق العمل</div>
       <div class="members">{members}</div>
       <a class="gh" href="{GITHUB_URL}" target="_blank">GitHub &#8599;</a>
+      <div class="disclaimer">
+        <b>Disclaimer</b>
+        <p>هذا الموقع يعتمد على نموذج ذكاء اصطناعي، لذلك قد تكون النتائج غير دقيقة أو خاطئة.
+        النتائج تقديرية ومينفعش ناخدها كمعلومة أكيدة أو دليل قاطع، والأفضل دايماً التحقق منها.</p>
+      </div>
     </div>""")
 
     i_btn.click(predict_image, i_in, i_out)
