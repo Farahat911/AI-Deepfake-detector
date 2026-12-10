@@ -224,6 +224,43 @@ python evaluate.py
 
 ---
 
+# 📊 Cross-Modality Deepfake Detection Comparison
+
+A comprehensive evaluation and comparison of the three deepfake detection models across different data modalities (**Image**, **Audio**, and **Video**) using unified performance metrics.
+
+---
+
+## 1. Unified Performance Summary
+
+| Modality | Model / Algorithm | Test Samples | Accuracy | Balanced Acc | Precision (Fake) | Recall (Fake) | F1-Score (Fake) | FPR (Real→Fake) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Image** | ResNet50 (`th=0.50`) | 9,967 | **95.58%** | 95.56% | 92.77% | 98.88% | **95.73%** | 7.75% |
+| **Audio (Best)** | HistGradientBoosting | 890 | **95.06%** | 95.00% | 97.34% | 92.41% | **94.81%** | 2.42% |
+| **Audio (Baseline)** | Random Forest | 890 | **92.13%** | 92.04% | 95.74% | 87.82% | **91.61%** | 3.74% |
+| **Video** | Multi-Frame CNN (`th=0.85`) | 981 | **99.39%** | 98.39% | 99.53% | 99.76% | **99.65%** | 2.99% |
+
+---
+
+## 2. Visual Charts & Analysis
+
+### A. Cross-Modality Performance Comparison
+![Cross-Modality Performance](Comparison%20Charts/chart1_modality_comparison.png)
+
+### B. Audio Classifier Selection (HistGradientBoosting vs. Random Forest)
+![Audio Classifier Selection](Comparison%20Charts/chart2_audio_ablation.png)
+
+### C. Error Rate Analysis (FPR vs. FNR)
+![Error Rate Analysis](Comparison%20Charts/chart3_error_rates.png)
+
+---
+
+## 3. Key Findings & Conclusions
+* **Video Superiority (99.39% Accuracy):** The video model aggregates predictions across **20 sampled frames** (`top-25% mean`) at a high confidence threshold (`0.85`), minimizing individual frame errors and achieving the lowest False Negative Rate (`FNR = 0.24%`).
+* **High Image Sensitivity (98.88% Recall):** `ResNet50` successfully detected the vast majority of manipulated images across a large test set of 9,967 samples, with a slightly higher `FPR` due to compression artifacts in real images.
+* **Audio Model Selection:** `HistGradientBoosting` outperformed `Random Forest` in overall accuracy (95.06% vs. 92.13%) and achieved the lowest False Positive Rate (`FPR = 2.42%`) across the entire system.
+
+
+
 ## 📦 Git LFS Note
 
 Large trained checkpoints (`*.pt`) are stored with **Git LFS**. If you clone without Git LFS installed, those files will only be small pointer files. Run:
