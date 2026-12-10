@@ -76,7 +76,7 @@ def predict_image(file):
         with torch.no_grad():
             output = _model_1(tensor)
         label, conf = interpret_output(output)
-        return f"النتيجة: {label}\nنسبة الثقة: {conf:.2f}%"
+        return f"النتيجة: {label}"
     except Exception as e:
         return f"حدث خطأ في موديل الصور: {e}" 
 def predict_video(file):
@@ -111,7 +111,7 @@ def predict_video(file):
         is_fake = avg_prob >= 0.5
         conf = (avg_prob if is_fake else 1 - avg_prob) * 100
         label = "مزور (Fake)" if is_fake else "حقيقي (Real)"
-        return f"النتيجة: {label}\nنسبة الثقة: {conf:.2f}%"
+        return f"النتيجة: {label}"
     except Exception as e:
         return f"حدث خطأ في موديل الفيديو: {e}"
 
@@ -186,7 +186,7 @@ with gr.Blocks(css=CSS, title=PROJECT_NAME, fill_width=True) as demo:
       <span class="badge">● فحص الذكاء الاصطناعي للوسائط الرقمية</span>
       <h1>{PROJECT_NAME}</h1>
       <p>ارفعي ملفاً صوتياً أو صورة أو مقطع فيديو للتحقق فوراً مما إذا كان المحتوى
-      <span class="real">حقيقياً</span> أم <span class="fake">مزوراً</span> مع عرض نسبة الدقة.</p>
+      <span class="real">حقيقياً</span> أم <span class="fake">مزوراً</span>
     </div>""")
 
     with gr.Row(equal_height=False, elem_id="cards"):
