@@ -16,10 +16,10 @@ TEAM_MEMBERS = [
 ]
 GITHUB_URL = "https://github.com/Farahat911/AI-Deepfake-detector"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_1_PATH = os.path.join(BASE_DIR, "models", "model_1", "best_efficientnet_b0.pt")
+MODEL_1_PATH = os.path.join(BASE_DIR, "models", "model_1", "best_resnet50_dd_only.pt")
 MODEL_2_DIR = os.path.join(BASE_DIR, "models", "model_2")
 MODEL_2_SCRIPT = os.path.join(MODEL_2_DIR, "predict.py")
-MODEL_3_PATH = os.path.join(BASE_DIR, "models", "model_3", "deepfake_model.pt")
+MODEL_3_PATH = os.path.join(BASE_DIR, "models", "model_3", "model.pt")
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -214,7 +214,7 @@ with gr.Blocks(css=CSS, title=PROJECT_NAME, fill_width=True) as demo:
     gr.HTML(f"""<div class="footer">
       <div class="footer-title">فريق العمل</div>
       <div class="members">{members}</div>
-      <a class="gh" href="{https://github.com/Farahat911/AI-Deepfake-detector}" target="_blank">GitHub &#8599;</a>
+      <a class="gh" href="{GITHUB_URL}" target="_blank">GitHub &#8599;</a>
       <div class="disclaimer">
         <b>Disclaimer</b>
         <p>هذا الموقع يعتمد على نموذج ذكاء اصطناعي، لذلك قد تكون النتائج غير دقيقة أو خاطئة.
