@@ -39,8 +39,7 @@ def predict_audio(
       "probabilities": None,
   }
 
-  print("File:", audio_path)
-  print("Prediction:", label_text)
+  print(f"Result: {label_text}")
 
   if hasattr(model, "predict_proba"):
     probs = model.predict_proba(x_new)[0]
@@ -48,7 +47,6 @@ def predict_audio(
         "fake_0": float(probs[0]),
         "real_1": float(probs[1]),
     }
-    print(f"Probabilities -> Fake (0): {probs[0]:.4f} | Real (1): {probs[1]:.4f}")
 
   return result
 
