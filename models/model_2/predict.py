@@ -1,6 +1,8 @@
 import argparse
 import os
+import sys
 import joblib
+import sklearn._loss
 from features import extract_audio_features, is_valid_features
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -19,6 +21,7 @@ def predict_audio(
   if not os.path.exists(model_path):
     raise FileNotFoundError(f"Model file not found: {model_path}")
 
+  sys.modules.setdefault("_loss", sklearn._loss)
   model = joblib.load(model_path)
   feat = extract_audio_features(audio_path)
 
