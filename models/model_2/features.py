@@ -1,11 +1,26 @@
 import librosa
 import numpy as np
+import soundfile as sf
+
+
+def _load_audio_mono(file_path: str, sr: int) -> np.ndarray:
+  try:
+    data, orig_sr = sf.read(file_path, dtype="float32", always_2d=False)
+    y = np.asarray(data, dtype=np.float32)
+    if y.ndim > 1:
+      y = librosa.to_mono(y.T)
+    if orig_sr != sr and y.size > 0:
+      y = librosa.resample(y=y, orig_sr=orig_sr, target_sr=sr)
+    return y
+  except Exception:
+    y, _ = librosa.load(file_path, sr=sr, mono=True)
+    return np.asarray(y, dtype=np.float32)
 
 
 def extract_audio_features(
     file_path: str, sr: int = 16000, n_mfcc: int = 20
 ) -> np.ndarray:
-  y, _ = librosa.load(file_path, sr=sr, mono=True)
+  y = _load_audio_mono(file_path=file_path, sr=sr)
 
   mfcc = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=n_mfcc)
   delta_mfcc = librosa.feature.delta(mfcc)
