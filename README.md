@@ -317,11 +317,11 @@ Evaluation of the five classical machine learning classifiers on the extracted a
 ### **Visual Comparison & Confusion Matrices**
 
 <p align="center">
-  <img src="./Classical%205%20Model%20Comparison%20Charts/classical_5_confusion_matrices%20%282%29.png" alt="Classical 5 Models Comparison" width="85%">
+  <img src="classical_5_models/classical_5_models_comparison.png" alt="Classical 5 Models Comparison" width="85%">
 </p>
 
 <p align="center">
-  <img src="./Classical%205%20Model%20Comparison%20Charts/classical_5_confusion_matrices%20%281%29.png" alt="Classical 5 Confusion Matrices" width="95%">
+  <img src="classical_5_models/classical_5confusion_matrices.png" alt="Classical 5 Confusion Matrices" width="95%">
 </p>
 
 ### **Key Analytical Takeaways**
@@ -329,6 +329,7 @@ Evaluation of the five classical machine learning classifiers on the extracted a
 * **Linear & Distance-Based Limitations (`Logistic Regression` & `KNN`):** Both tied at **89.78% accuracy**. Notably, **KNN** achieved **100% precision** (0% false positives on real audio) but suffered from a high false negative rate (**20.92% FNR**), missing a fifth of fake samples.
 * **Single Tree Overfitting (`Decision Tree`):** Scored the lowest (**88.09%**) with the highest false positive rate (**11.21%**), confirming why ensemble methods like Random Forest (+8.43% gain) are essential.
 
+---
 
 ## 📦 Git LFS Note
 
