@@ -300,7 +300,9 @@ A comprehensive evaluation and comparison of the three deepfake detection models
 
 ---
 
-## ** Classical Machine Learning Algorithms Benchmark (Audio Dataset)**
+---
+
+## **Classical Machine Learning Algorithms Benchmark (Audio Dataset)**
 
 Evaluation of the five classical machine learning classifiers on the extracted audio features (`4,447` total samples, `890` test samples using an 80/20 stratified split with `StandardScaler`).
 
@@ -315,13 +317,12 @@ Evaluation of the five classical machine learning classifiers on the extracted a
 ### **Visual Comparison & Confusion Matrices**
 
 <p align="center">
-  <img src="Classical%205%20Model%20Comparison%20Charts/classical_5_confusion_matrices%20(2).png" alt="Classical 5 Models Comparison" width="85%">
+  <img src="./Classical%205%20Model%20Comparison%20Charts/classical_5_confusion_matrices%20%282%29.png" alt="Classical 5 Models Comparison" width="85%">
 </p>
 
 <p align="center">
-  <img src="Classical%205%20Model%20Comparison%20Charts/classical_5_confusion_matrices%20(1).png" alt="Classical 5 Confusion Matrices" width="95%">
+  <img src="./Classical%205%20Model%20Comparison%20Charts/classical_5_confusion_matrices%20%281%29.png" alt="Classical 5 Confusion Matrices" width="95%">
 </p>
-
 
 ### **Key Analytical Takeaways**
 * **Top Performers (`SVM` & `Random Forest`):** Non-linear models achieved the highest performance, with **SVM (RBF)** reaching **96.97% accuracy** and **96.89% F1-score**, closely followed by **Random Forest** at **96.52%**, demonstrating that audio deepfake features require non-linear decision boundaries.
