@@ -1,0 +1,31 @@
+# AI Deepfake Detector - project dependencies
+# Recommended Python version: 3.10 - 3.12 (best PyTorch support)
+#
+# For a CUDA-enabled PyTorch build, install torch/torchvision manually first:
+#   https://pytorch.org/get-started/locally/
+# then run: pip install -r requirements.txt
+
+# --- Core data / ML ---
+numpy>=1.26.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
+matplotlib>=3.8.0
+
+# --- Web interface (app.py) ---
+gradio>=4.44.1
+
+# --- Deep learning: image model (ResNet-50) & video model (EfficientNet-B0) ---
+torch>=2.2.0
+torchvision>=0.17.0
+
+# --- Image / video processing ---
+Pillow>=10.2.0
+opencv-python>=4.9.0
+
+# --- Audio model (model_2) ---
+librosa>=0.10.2
+soundfile>=0.12.1
+
+# --- Dataset download (model_1) ---
+kagglehub>=0.2.0

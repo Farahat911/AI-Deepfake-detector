@@ -17,6 +17,7 @@ A multi-modal deepfake detection system that verifies whether **images**, **audi
 - [Datasets](#-datasets)
 - [Confusion Matrices](#-confusion-matrices)
 - [Installation](#-installation)
+- [Requirements File](#-requirements-file)
 - [Running the App](#-running-the-app)
 - [Training & Evaluation](#-training--evaluation)
 - [Git LFS Note](#-git-lfs-note)
@@ -173,10 +174,36 @@ python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 
 # 3. Install dependencies
-pip install -r models/model_2/requirements.txt
+pip install -r requirements.txt
 ```
 
-> Make sure you also have the deep learning dependencies for Models 1 and 3 installed (e.g., `torch`, `torchvision`, `opencv-python`).
+> For GPU acceleration, install the CUDA build of PyTorch first, following the instructions at [pytorch.org](https://pytorch.org/get-started/locally/), then install the remaining requirements.
+
+---
+
+## 📦 Requirements File
+
+All project dependencies are declared in the root [`requirements.txt`](requirements.txt). One install command covers the Gradio interface (`app.py`) and the training/evaluation scripts of all three models:
+
+```bash
+pip install -r requirements.txt
+```
+
+| Category | Packages | Used by |
+|----------|----------|---------|
+| Data & classical ML | `numpy`, `pandas`, `scikit-learn`, `joblib`, `matplotlib` | All models |
+| Web interface | `gradio` | `app.py` |
+| Deep learning | `torch`, `torchvision` | Models 1 & 3, `app.py` |
+| Image / video processing | `Pillow`, `opencv-python` | Models 1 & 3, `app.py` |
+| Audio processing | `librosa`, `soundfile` | Model 2 |
+| Dataset download | `kagglehub` | Model 1 data preparation |
+
+**Notes:**
+
+- **Python version:** Python **3.10 – 3.12** is recommended for the best PyTorch compatibility.
+- **GPU support:** for NVIDIA GPU acceleration, install the CUDA build of `torch` and `torchvision` from [pytorch.org](https://pytorch.org/get-started/locally/) before running the requirements install. The default install works on CPU.
+- **Audio-only setup:** `models/model_2/requirements.txt` is kept as a lightweight requirements file if you only want to work on the audio model.
+- **Updating dependencies:** after adding a new package to the code, add it to `requirements.txt` with a minimum version (for example `package>=1.2.0`).
 
 ---
 
