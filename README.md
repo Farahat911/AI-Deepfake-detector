@@ -298,6 +298,35 @@ A comprehensive evaluation and comparison of the three deepfake detection models
 * **High Image Sensitivity (98.88% Recall):** `ResNet50` successfully detected the vast majority of manipulated images across a large test set of 9,967 samples, with a slightly higher `FPR` due to compression artifacts in real images.
 * **Audio Model Selection:** `HistGradientBoosting` outperformed `Random Forest` in overall accuracy (95.06% vs. 92.13%) and achieved the lowest False Positive Rate (`FPR = 2.42%`) across the entire system.
 
+---
+
+## ** Classical Machine Learning Algorithms Benchmark (Audio Dataset)**
+
+Evaluation of the five classical machine learning classifiers on the extracted audio features (`4,447` total samples, `890` test samples using an 80/20 stratified split with `StandardScaler`).
+
+| Rank | Algorithm | Accuracy | Balanced Acc | Precision (Fake) | Recall (Fake) | F1-Score (Fake) | FPR | FNR |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | **SVM (RBF Kernel)** | **96.97%** | 96.96% | 97.22% | 96.55% | **96.89%** | 2.64% | 3.45% |
+| **2** | **Random Forest** | **96.52%** | 96.51% | 96.76% | 96.09% | **96.42%** | 3.08% | 3.91% |
+| **3** | **Logistic Regression** | **89.78%** | 89.69% | 92.57% | 85.98% | **89.15%** | 6.59% | 14.02% |
+| **4** | **KNN (`k=5`)** | **89.78%** | 89.54% | 100.00% | 79.08% | **88.32%** | 0.00% | 20.92% |
+| **5** | **Decision Tree** | **88.09%** | 88.07% | 88.17% | 87.36% | **87.76%** | 11.21% | 12.64% |
+
+### **Visual Comparison & Confusion Matrices**
+
+<p align="center">
+  <img src="Classical%205%20Model%20Comparison%20Charts/classical_5_confusion_matrices%20(2).png" alt="Classical 5 Models Comparison" width="85%">
+</p>
+
+<p align="center">
+  <img src="Classical%205%20Model%20Comparison%20Charts/classical_5_confusion_matrices%20(1).png" alt="Classical 5 Confusion Matrices" width="95%">
+</p>
+
+
+### **Key Analytical Takeaways**
+* **Top Performers (`SVM` & `Random Forest`):** Non-linear models achieved the highest performance, with **SVM (RBF)** reaching **96.97% accuracy** and **96.89% F1-score**, closely followed by **Random Forest** at **96.52%**, demonstrating that audio deepfake features require non-linear decision boundaries.
+* **Linear & Distance-Based Limitations (`Logistic Regression` & `KNN`):** Both tied at **89.78% accuracy**. Notably, **KNN** achieved **100% precision** (0% false positives on real audio) but suffered from a high false negative rate (**20.92% FNR**), missing a fifth of fake samples.
+* **Single Tree Overfitting (`Decision Tree`):** Scored the lowest (**88.09%**) with the highest false positive rate (**11.21%**), confirming why ensemble methods like Random Forest (+8.43% gain) are essential.
 
 
 ## 📦 Git LFS Note
