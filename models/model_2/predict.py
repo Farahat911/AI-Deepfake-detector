@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import sys
 import joblib
@@ -70,6 +71,13 @@ if __name__ == "__main__":
       default=DEFAULT_MODEL_PATH,
       help="Path to the saved .joblib model",
   )
+  parser.add_argument(
+      "--json",
+      action="store_true",
+      help="Print the full result as a JSON line (used by the web interface).",
+  )
   args = parser.parse_args()
 
-  predict_audio(audio_path=args.audio_path, model_path=args.model_path)
+  result = predict_audio(audio_path=args.audio_path, model_path=args.model_path)
+  if args.json:
+    print(json.dumps(result, ensure_ascii=False))

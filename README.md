@@ -40,10 +40,13 @@ A multi-modal deepfake detection system that verifies whether **images**, **audi
 ```
 AI-Deepfake-detector/
 │
-├── app.py                      # ▶️ Main entry point – launches the user interface
+├── app.py                      # ▶️ Main entry point – predictions + Gradio layout
+├── ui.py                       # 🎨 Theme, CSS animations, and dashboard content
+├── requirements.txt            # Root dependency file (Gradio 6)
 ├── README.md
 ├── .gitattributes              # Git LFS tracking rules (.pt checkpoints)
 ├── .gitignore
+├── Comparison Charts/          # 📊 Cross-model comparison charts
 │
 └── models/
     │
@@ -78,9 +81,16 @@ AI-Deepfake-detector/
         └── confusion_matrix.png
 ```
 
-### ⭐ `app.py` – The Interface Launcher
+### ⭐ `app.py` & `ui.py` – The Interface
 
-`app.py` (in the repository root) is the file that **runs the user interface**. It loads the three trained models and lets the user upload an image, an audio clip, or a video and get a real/fake prediction. To start the interface, just run this file (see [Running the App](#-running-the-app)).
+`app.py` is the entry point: it loads the three trained models, runs image/audio/video predictions, and builds the Gradio layout. `ui.py` holds the visual layer — the dark glassmorphism theme, CSS animations, Arabic copy, and the HTML builders for the project dashboard.
+
+The interface has two main tabs:
+
+- **🔍 الفحص الذكي (Smart Scanner):** upload an image, audio clip, or video and get a real/fake verdict with the processing time.
+- **📊 لوحة المشروع (Project Dashboard):** all project details in one place — a unified metrics table, accuracy/error charts, confusion matrices, datasets, data-cleaning methodology, training pipelines, tech stack, project tree, and team.
+
+To start the interface, just run `app.py` (see [Running the App](#-running-the-app)).
 
 ---
 
@@ -192,7 +202,7 @@ pip install -r requirements.txt
 | Category | Packages | Used by |
 |----------|----------|---------|
 | Data & classical ML | `numpy`, `pandas`, `scikit-learn`, `joblib`, `matplotlib` | All models |
-| Web interface | `gradio` | `app.py` |
+| Web interface | `gradio` (v6+) | `app.py`, `ui.py` |
 | Deep learning | `torch`, `torchvision` | Models 1 & 3, `app.py` |
 | Image / video processing | `Pillow`, `opencv-python` | Models 1 & 3, `app.py` |
 | Audio processing | `librosa`, `soundfile` | Model 2 |
@@ -201,6 +211,7 @@ pip install -r requirements.txt
 **Notes:**
 
 - **Python version:** Python **3.10 – 3.12** is recommended for the best PyTorch compatibility.
+- **Gradio 6:** the interface uses Gradio 6 APIs (`theme`, `css`, and `head` are passed to `launch()`), so install with `gradio>=6.0.0`.
 - **GPU support:** for NVIDIA GPU acceleration, install the CUDA build of `torch` and `torchvision` from [pytorch.org](https://pytorch.org/get-started/locally/) before running the requirements install. The default install works on CPU.
 - **Audio-only setup:** `models/model_2/requirements.txt` is kept as a lightweight requirements file if you only want to work on the audio model.
 - **Updating dependencies:** after adding a new package to the code, add it to `requirements.txt` with a minimum version (for example `package>=1.2.0`).
@@ -215,7 +226,7 @@ The interface is launched from **`app.py`**:
 python app.py
 ```
 
-Then open the local URL printed in the terminal, upload an image / audio / video file, and get the prediction.
+Then open the local URL printed in the terminal. Upload an image, audio clip, or video in the **🔍 الفحص الذكي** tab and press the scan button; the result card shows the verdict and processing time. The **📊 لوحة المشروع** tab contains the full project dashboard (metrics, charts, datasets, pipelines, and team). Predictions run locally, and models are loaded lazily on first use.
 
 ---
 

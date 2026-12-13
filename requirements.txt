@@ -13,7 +13,8 @@ joblib>=1.4.0
 matplotlib>=3.8.0
 
 # --- Web interface (app.py) ---
-gradio>=4.44.1
+# Gradio 6 is required: the custom theme/CSS/JS are passed to launch().
+gradio>=6.0.0
 
 # --- Deep learning: image model (ResNet-50) & video model (EfficientNet-B0) ---
 torch>=2.2.0
