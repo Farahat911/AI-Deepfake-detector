@@ -21,6 +21,11 @@ def predict_audio(
   if not os.path.exists(model_path):
     raise FileNotFoundError(f"Model file not found: {model_path}")
 
+  if not hasattr(sklearn._loss, "CyHalfBinomialLoss") and hasattr(
+      sklearn._loss, "HalfBinomialLoss"
+  ):
+    sklearn._loss.CyHalfBinomialLoss = sklearn._loss.HalfBinomialLoss
+
   sys.modules.setdefault("_loss", sklearn._loss)
   model = joblib.load(model_path)
   feat = extract_audio_features(audio_path)
