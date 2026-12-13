@@ -1,3 +1,4 @@
+import numpy as np
 import gradio as gr
 import os
 import sys
@@ -31,21 +32,39 @@ img_transform = transforms.Compose([
 
 _model_1 = None
 _model_3 = None
+_model_3_thr = 0.85
+_model_3_img = 224
 
 def load_pytorch_model(model_path):
-    checkpoint = torch.load(model_path, map_location=DEVICE, weights_only=False)
-    if isinstance(checkpoint, nn.Module):
-        model = checkpoint
-    else:
-        state_dict = checkpoint.get("model_state_dict", checkpoint) if isinstance(checkpoint, dict) else checkpoint
+    global _model_3_thr, _model_3_img
+    ckpt = torch.load(model_path, map_location=DEVICE, weights_only=False)
+    if isinstance(ckpt, nn.Module):
+        model = ckpt
+    elif isinstance(ckpt, dict) and "model" in ckpt and isinstance(ckpt["model"], dict):
+        _model_3_thr = float(ckpt.get("thr", 0.85))
+        img_v = ckpt.get("img", 224)
+        _model_3_img = int(img_v) if isinstance(img_v, int) else 224
         model = models.efficientnet_b0(weights=None)
-        num_ftrs = model.classifier[1].in_features
-        out_features = 2
-        for k, v in state_dict.items():
-            if "classifier" in k and "weight" in k:
-                out_features = v.shape[0]
-        model.classifier[1] = nn.Linear(num_ftrs, out_features)
-        model.load_state_dict(state_dict, strict=False)
+        model.classifier[1] = nn.Linear(model.classifier[1].in_features, 1)
+        model.load_state_dict(ckpt["model"], strict=False)
+    else:
+        sd = ckpt.get("model_state_dict", ckpt) if isinstance(ckpt, dict) else ckpt
+        is_res50 = any(k.startswith(("layer1.", "conv1.")) for k in sd.keys()) if isinstance(sd, dict) else False
+        if is_res50:
+            model = models.resnet50(weights=None)
+            out_f = 1
+            for k, v in sd.items():
+                if k.startswith("fc.weight"):
+                    out_f = v.shape[0]
+            model.fc = nn.Linear(model.fc.in_features, out_f)
+        else:
+            model = models.efficientnet_b0(weights=None)
+            out_f = 1
+            for k, v in sd.items():
+                if "classifier" in k and "weight" in k:
+                    out_f = v.shape[0]
+            model.classifier[1] = nn.Linear(model.classifier[1].in_features, out_f)
+        model.load_state_dict(sd, strict=False)
     model.to(DEVICE)
     model.eval()
     return model
@@ -60,14 +79,14 @@ def interpret_output(output):
         conf, pred = torch.max(probs, 1)
         is_fake = pred.item() == 1
         conf = conf.item()
-    label = "مزور (Fake)" if is_fake else "حقيقي (Real)"
+    label = "Fake" if is_fake else "Real"
     return label, conf * 100
 # prediction functions (placeholders until models are connected)
 
 def predict_image(file): 
     global _model_1
     if file is None:
-        return "ارفعي صورة الأول"
+        return "Please upload an image first."
     try:
         if _model_1 is None:
             _model_1 = load_pytorch_model(MODEL_1_PATH)
@@ -76,13 +95,13 @@ def predict_image(file):
         with torch.no_grad():
             output = _model_1(tensor)
         label, conf = interpret_output(output)
-        return f"النتيجة: {label}"
+        return f"Result: {label}"
     except Exception as e:
-        return f"حدث خطأ في موديل الصور: {e}" 
+        return f"Image model error: {e}"
 def predict_video(file):
     global _model_3
     if file is None:
-        return "ارفعي فيديو الأول"
+        return "Please upload a video first."
     try:
         if _model_3 is None:
             _model_3 = load_pytorch_model(MODEL_3_PATH)
@@ -106,18 +125,20 @@ def predict_video(file):
             frame_idx += 1
         cap.release()
         if not fake_probs:
-            return "تعذر قراءة إطارات الفيديو."
-        avg_prob = sum(fake_probs) / len(fake_probs)
-        is_fake = avg_prob >= 0.5
+            return "Could not read video frames."
+        arr = np.sort(np.array(fake_probs))
+        top25 = float(arr[int(0.75 * len(arr)):].mean())
+        avg_prob = float(0.30 * arr.mean() + 0.50 * top25 + 0.20 * arr.max())
+        is_fake = avg_prob >= _model_3_thr
         conf = (avg_prob if is_fake else 1 - avg_prob) * 100
-        label = "مزور (Fake)" if is_fake else "حقيقي (Real)"
-        return f"النتيجة: {label}"
+        label = "Fake" if is_fake else "Real"
+        return f"Result: {label}"
     except Exception as e:
-        return f"حدث خطأ في موديل الفيديو: {e}"
+        return f"Video model error: {e}"
 
 def predict_audio(file):
     if file is None:
-        return "ارفعي ملف صوتي الأول"
+        return "Please upload an audio file first."
     try:
         result = subprocess.run(
             [sys.executable, MODEL_2_SCRIPT,"--audio-path", file],
@@ -126,10 +147,10 @@ def predict_audio(file):
             text=True,
         )
         if result.returncode != 0:
-            return f"حدث خطأ في موديل الصوت:\n{result.stderr.strip()}"
-        return result.stdout.strip() or "تم فحص الصوت بنجاح."
+            return f"Audio model error:\n{result.stderr.strip()}"
+        return result.stdout.strip() or "Audio checked successfully."
     except Exception as e:
-        return f"حدث خطأ في موديل الصوت: {e}"
+        return f"Audio model error: {e}"
 
 CSS = """
 body, gradio-app { background: #070d24 !important; }
@@ -183,42 +204,42 @@ def card_head(title, sub, tag):
 
 with gr.Blocks(css=CSS, title=PROJECT_NAME, fill_width=True) as demo:
     gr.HTML(f"""<div class="hero">
-      <span class="badge">● فحص الذكاء الاصطناعي للوسائط الرقمية</span>
+      <span class="badge">? AI Digital Media Detector</span>
       <h1>{PROJECT_NAME}</h1>
-      <p>ارفعي ملفاً صوتياً أو صورة أو مقطع فيديو للتحقق فوراً مما إذا كان المحتوى
-      <span class="real">حقيقياً</span> أم <span class="fake">مزوراً</span>
+      <p>Upload an audio file, image, or video to check immediately whether the content is
+      <span class="real">real</span> or <span class="fake">fake</span>
     </div>""")
 
     with gr.Row(equal_height=False, elem_id="cards"):
         with gr.Column(elem_classes="card", min_width=260):
-            gr.HTML(card_head("رفع صورة", "JPG, PNG, WEBP", "Image"))
-            i_in = gr.File(label="اضغطي لاختيار صورة أو اسحبيها هنا",
+            gr.HTML(card_head("Image Upload", "JPG, PNG, WEBP", "Image"))
+            i_in = gr.File(label="Click to select an image or drag and drop it here",
                            file_types=["image"], type="filepath")
-            i_btn = gr.Button("افحص الصورة", elem_classes="scan-btn")
-            i_out = gr.Textbox(label="النتيجة", interactive=False, lines=2)
+            i_btn = gr.Button("Check Image", elem_classes="scan-btn")
+            i_out = gr.Textbox(label="Result", interactive=False, lines=2)
 
         with gr.Column(elem_classes=["card", "mid"], min_width=260):
-            gr.HTML(card_head("رفع فيديو", "MP4, WEBM, MOV", "Video"))
-            v_in = gr.File(label="اضغطي لاختيار فيديو أو اسحبيه هنا",
+            gr.HTML(card_head("Video Upload", "MP4, WEBM, MOV", "Video"))
+            v_in = gr.File(label="Click to select a video or drag and drop it here",
                            file_types=["video"], type="filepath")
-            v_btn = gr.Button("افحص الفيديو", elem_classes="scan-btn")
-            v_out = gr.Textbox(label="النتيجة", interactive=False, lines=2)
+            v_btn = gr.Button("Check Video", elem_classes="scan-btn")
+            v_out = gr.Textbox(label="Result", interactive=False, lines=2)
         with gr.Column(elem_classes="card", min_width=260):
-            gr.HTML(card_head("رفع صوت", "MP3, WAV, OGG, M4A", "Audio"))
-            a_in = gr.File(label="اضغطي لاختيار ملف صوتي أو اسحبيه هنا",
+            gr.HTML(card_head("Audio Upload", "MP3, WAV, OGG, M4A", "Audio"))
+            a_in = gr.File(label="Click to select an audio file or drag and drop it here",
                            file_types=["audio"], type="filepath")
-            a_btn = gr.Button("افحص الصوت", elem_classes="scan-btn")
-            a_out = gr.Textbox(label="النتيجة", interactive=False, lines=2)
+            a_btn = gr.Button("Check Audio", elem_classes="scan-btn")
+            a_out = gr.Textbox(label="Result", interactive=False, lines=2)
 
     members = "".join(f'<span class="member">{m}</span>' for m in TEAM_MEMBERS)
     gr.HTML(f"""<div class="footer">
-      <div class="footer-title">فريق العمل</div>
+      <div class="footer-title">Team</div>
       <div class="members">{members}</div>
       <a class="gh" href="{GITHUB_URL}" target="_blank">GitHub &#8599;</a>
       <div class="disclaimer">
         <b>Disclaimer</b>
-        <p>هذا الموقع يعتمد على نموذج ذكاء اصطناعي، لذلك قد تكون النتائج غير دقيقة أو خاطئة.
-        النتائج تقديرية ومينفعش ناخدها كمعلومة أكيدة أو دليل قاطع، والأفضل دايماً التحقق منها.</p>
+        <p>This website relies on an AI model, so results may be inaccurate or incorrect.
+        Results are approximate and should not be taken as definitive proof; always verify independently.</p>
       </div>
     </div>""")
 
