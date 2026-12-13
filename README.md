@@ -246,6 +246,7 @@ A comprehensive evaluation and comparison of the three deepfake detection models
 ### A. Cross-Modality Performance Comparison
 ![Cross-Modality Performance](Comparison%20Charts/chart1_modality_comparison.png)
 
+
 ### B. Audio Classifier Selection (HistGradientBoosting vs. Random Forest)
 ![Audio Classifier Selection](Comparison%20Charts/chart2_audio_ablation.png)
 
@@ -281,3 +282,4 @@ Thanks to everyone who contributed to this project. See the [Contributors](../..
 ## ⚠️ Disclaimer
 
 This tool is for research and educational purposes. No detector is 100% accurate, so results should not be used as the sole evidence in legal or high-stakes decisions.
+----
