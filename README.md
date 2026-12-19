@@ -344,11 +344,21 @@ git lfs pull
 
 ## 👥 Contributors
 
-Thanks to everyone who contributed to this project. See the [Contributors](../../graphs/contributors) page for the full list.
+Thanks to everyone who contributed to this project:
+
+| # | Name |
+|:-:|------|
+| 1 | **Mohammed Farahat** |
+| 2 | **Ganna Ragab** |
+| 3 | **Amir Eltoni** |
+| 4 | **Ahmed Hossam** |
+| 5 | **Aya Ahmed** |
+| 6 | **Hassan Ahmed** |
+
+See the [Contributors](../../graphs/contributors) page for the full list on GitHub.
 
 ---
 
 ## ⚠️ Disclaimer
 
 This tool is for research and educational purposes. No detector is 100% accurate, so results should not be used as the sole evidence in legal or high-stakes decisions.
-----
