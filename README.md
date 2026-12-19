@@ -1,4 +1,4 @@
-# 🕵️ AI Deepfake Detector
+# 🕵️ AI Deepfake Detector 
 
 A multi-modal deepfake detection system that verifies whether **images**, **audio**, and **videos** are real or AI-generated/manipulated. The project is built from **three independent models**, one for each media type, all served through a single user interface (`app.py`).
 
